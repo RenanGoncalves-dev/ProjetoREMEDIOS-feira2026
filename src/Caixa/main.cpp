@@ -30,13 +30,13 @@
 //    Pinagem do RFID CONFIRMADA pelo Scanner de Diagnóstico (env:scanner)
 // ============================================================================
 // MOTOR DE PASSO 28BYJ-48 + DRIVER ULN2003
-#define IN1 5   // GPIO 5  -> Driver IN1
-#define IN2 18  // GPIO 18 -> Driver IN2
-#define IN3 19  // GPIO 19 -> Driver IN3
-#define IN4 21  // GPIO 21 -> Driver IN4
+#define IN1 5   // GPIO 5  -> Driver IN1 verde
+#define IN2 18  // GPIO 18 -> Driver IN2 azul 
+#define IN3 19  // GPIO 19 -> Driver IN3 roxo
+#define IN4 21  // GPIO 21 -> Driver IN4 branco
 
 // DISPLAY OLED 0.96" I2C (SSD1306 128x64)
-#define OLED_SDA 14 // GPIO 14 -> Display SDA
+#define OLED_SDA 14 // GPIO 14 -> Display SDA 
 #define OLED_SCL 27 // GPIO 27 -> Display SCL
 #define OLED_ENDERECO 0x3C
 
@@ -84,8 +84,8 @@
 #define MAX_AGENDAMENTOS         8
 #define TAM_MAX_COMANDO          96      // Tamanho máximo de um comando recebido (bytes)
 #define TAM_FILA_COMANDOS        8       // Comandos BLE enfileirados sem perda
-#define PASSOS_POR_DOSE          276     // Passos do motor por compartimento (~45 graus, calibrado)
-#define VELOCIDADE_MOTOR_RPM     12
+#define PASSOS_POR_DOSE          292   // Passos do motor por compartimento (~45 graus, calibrado)
+#define VELOCIDADE_MOTOR_RPM     10
 
 const unsigned long COOLDOWN_RFID_MS        = 2500;  // Evita leituras repetidas do mesmo toque
 const unsigned long INTERVALO_POLL_RFID_MS  = 80;    // Consulta o leitor ~12x/s (antes: todo loop)
@@ -252,6 +252,41 @@ void stopMotor() {
   digitalWrite(IN2, LOW);
   digitalWrite(IN3, LOW);
   digitalWrite(IN4, LOW);
+}
+
+// Acionamento com TORQUE MÁXIMO (Dual-Coil: 2 bobinas sempre ativas)
+// Possui rampa suave de aceleração para vencer a inércia mecânica do carrossel com remédios
+void moverMotorTorqueMaximo(int passosTotais, int rpm = VELOCIDADE_MOTOR_RPM) {
+  // Sequência de 2 bobinas simultâneas (gera até 40% a mais de força magnética)
+  const uint8_t sequencia[4][4] = {
+    {1, 1, 0, 0}, // Bobina 1 + 2
+    {0, 1, 1, 0}, // Bobina 2 + 3
+    {0, 0, 1, 1}, // Bobina 3 + 4
+    {1, 0, 0, 1}  // Bobina 4 + 1
+  };
+
+  // Garante velocidade segura de alto torque (máximo 14 RPM para não patinar)
+  int vel = (rpm < 5) ? 5 : (rpm > 14 ? 14 : rpm);
+  unsigned long delayCruzeiroUs = 60000000UL / (2048UL * (unsigned long)vel);
+
+  static int passoAtual = 0;
+
+  for (int i = 0; i < passosTotais; i++) {
+    passoAtual = (passoAtual + 1) % 4;
+    digitalWrite(IN1, sequencia[passoAtual][0]);
+    digitalWrite(IN2, sequencia[passoAtual][1]);
+    digitalWrite(IN3, sequencia[passoAtual][2]);
+    digitalWrite(IN4, sequencia[passoAtual][3]);
+
+    // Rampa suave de aceleração nos primeiros 16 passos para não engasgar na partida
+    unsigned long delayPasso = delayCruzeiroUs;
+    if (i < 16) {
+      delayPasso += (16 - i) * 100UL;
+    }
+    delayMicroseconds(delayPasso);
+  }
+
+  stopMotor(); // Desliga imediatamente ao terminar o movimento
 }
 
 long restanteMs(int i) {
@@ -525,8 +560,7 @@ bool acionarDispensador(const String& tituloOLED = "Liberando") {
     salvarEstoqueNaFlash();
 
     updateDisplay(tituloOLED, "Remedio...");
-    myStepper.step(PASSOS_POR_DOSE);
-    stopMotor(); // Desenergiza as bobinas (evita aquecimento e consumo)
+    moverMotorTorqueMaximo(PASSOS_POR_DOSE, VELOCIDADE_MOTOR_RPM);
 
     tocarSinalDeDose(); // Apita SEMPRE que um remédio é liberado (não bloqueia o loop)
 
