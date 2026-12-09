@@ -1,37 +1,40 @@
-# 💊 E.L.O.S. — Ecossistema Inteligente de Dispensação de Medicamentos
+# A.M.P.A.R.O. (Assistente Modular para Administração Regular e Offline)
 
-Sistema embarcado e aplicativo móvel de dispensação automatizada de medicamentos, projetado com foco em **acessibilidade e suporte a Pessoas com Deficiência (PCD)** no âmbito do **NAPNE — Instituto Federal do Espírito Santo (IFES)**.
+[![Instituição](https://img.shields.io/badge/Instituição-IFES%20Campus%20de%20Alegre-2E7D32?style=flat-square)](https://alegre.ifes.edu.br/)
+[![Núcleo](https://img.shields.io/badge/Foco-Acessibilidade%20e%20NAPNE-1565C0?style=flat-square)](#contexto-institucional-e-autoria)
+[![Hardware](https://img.shields.io/badge/Hardware-ESP32%20%7C%20XIAO%20ESP32--C3-E65100?style=flat-square)](#hardware-e-pinagem)
+[![Mobile](https://img.shields.io/badge/App-Android%20(Capacitor%20%2B%20BLE)-00838F?style=flat-square)](#aplicativo-mobile-amparo-caixa)
+[![Status](https://img.shields.io/badge/Status-Protótipo%20TCC-amber?style=flat-square)](#limitações-conhecidas-e-trabalhos-futuros)
 
-O ecossistema **E.L.O.S.** opera de forma **100% Offline**, eliminando a dependência de roteadores Wi-Fi ou conexão com a internet por meio de comunicação direta via **Bluetooth Low Energy (BLE)** com o smartphone (`.apk`) e rádio **ESP-NOW** para integração com dispositivos vestíveis (Pulseira de Alerta).
+Dispensador automatizado de medicamentos com aplicativo Android complementar, desenvolvido como Trabalho de Conclusão de Curso (TCC) no Instituto Federal do Espírito Santo (IFES), em parceria com o Núcleo de Atendimento às Pessoas com Necessidades Específicas (NAPNE).
 
-> ⚠️ **Status:** Protótipo funcional em desenvolvimento.
->
-> Este projeto tem caráter experimental e de pesquisa aplicada, não devendo ser utilizado para dispensação clínica real sem validação médica, mecânica, eletrônica e de segurança.
+O sistema funciona localmente, sem depender de roteadores Wi-Fi ou servidores na nuvem. A caixa se comunica diretamente com o celular via Bluetooth Low Energy (BLE) e aciona uma pulseira de alerta sensorial por rádio ESP-NOW.
 
----
-
-## 🎯 Objetivo do Ecossistema
-
-O **E.L.O.S.** busca oferecer autonomia, segurança e praticidade no gerenciamento diário de medicamentos para pessoas PCD, idosos e cuidadores, resolvendo problemas críticos de dispensadores convencionais:
-
-1. **Operação 100% Independente de Internet/Wi-Fi:** A caixa nunca trava nem deixa de dispensar um medicamento caso a internet da residência caia ou o equipamento seja transportado em viagens.
-2. **Controle pelo Celular via Bluetooth (`.apk`):** Permite cadastrar horários, intervalos, cronômetros e controlar o estoque de comprimidos diretamente pelo aplicativo Android.
-3. **Persistência em Memória Não-Volátil (Flash NVS):** O estoque configurado fica salvo na memória interna do microcontrolador mesmo em caso de queda de energia.
-4. **Preparado para Alerta Sensorial (Pulseira Inteligente):** Arquitetura pronta para acionar uma pulseira vibratória/sonora via protocolo **ESP-NOW** no momento exato em que a dose é liberada.
+> **Aviso:** Este é um protótipo experimental de pesquisa aplicada. O equipamento não deve ser utilizado para administração clínica real sem validação médica, mecânica, eletrônica e de segurança.
 
 ---
 
-## 🏗️ Arquitetura de Comunicação (100% Offline)
+## Objetivo do projeto
+
+Dispensadores comerciais costumam exigir configuração em redes Wi-Fi domésticas e aplicativos dependentes de internet. Isso dificulta o uso por idosos, pessoas com deficiência (PCD) e cuidadores, além de atrapalhar o transporte do aparelho em viagens.
+
+Para contornar esses problemas, toda a contagem de tempo e o acionamento mecânico rodam localmente no ESP32, mantendo os horários ativos mesmo se a internet da casa cair. O gerenciamento é feito pelo aplicativo Android (`AMPARO_Caixa.apk`), onde o usuário cadastra doses únicas ou recorrentes, acompanha o estoque de comprimidos e dispara doses manualmente via BLE.
+
+Ao conectar o aplicativo à caixa, o horário atual do smartphone é enviado para ajustar o relógio interno do microcontrolador e corrigir eventuais desvios (*drift*). Os dados de estoque ficam salvos na memória Flash (NVS) do ESP32 para resistir a desligamentos, e o firmware já inclui suporte via ESP-NOW para vibrar e emitir som em uma pulseira no momento em que a dose é liberada.
+
+---
+
+## Arquitetura de comunicação
 
 ```text
  ┌─────────────────────────┐          Bluetooth BLE           ┌──────────────────────────┐
- │    APLICATIVO MOBILE    │ ◄──────────────────────────────► │    CAIXA INTELIGENTE     │
- │   ELOS Caixa (Android)  │   Nordic UART Service (GATT)     │      ESP32 DevKit V1     │
- │  • Agenda horários      │   • Envia comandos (RX)          │  • Motor de Passo 28BYJ  │
- │  • Controla estoque     │   • Recebe JSON em tempo real    │  • Visor OLED SSD1306    │
- │  • Disparo manual       │                                  │  • Memória Flash (NVS)   │
- └─────────────────────────┘                                  └────────────┬─────────────┘
-                                                                           │
+ │    APLICATIVO MOBILE    │ ◄──────────────────────────────► │     CAIXA DISPENSADORA   │
+ │  AMPARO Caixa (Android) │   Nordic UART Service (GATT)     │      ESP32 DevKit V1     │
+ │  • Sincroniza relógio   │   • Envia comandos e hora (RX)   │  • Motor de Passo 28BYJ  │
+ │  • Agenda horários      │   • Recebe JSON em tempo real    │  • Visor OLED SSD1306    │
+ │  • Controla estoque     │                                  │  • Memória Flash (NVS)   │
+ │  • Disparo manual       │                                  └────────────┬─────────────┘
+ └─────────────────────────┘                                               │
                                                                  Protocolo │ ESP-NOW
                                                                 (Canal Fixo│Offline)
                                                                            ▼
@@ -45,215 +48,214 @@ O **E.L.O.S.** busca oferecer autonomia, segurança e praticidade no gerenciamen
 
 ---
 
-## 📱 Aplicativo Mobile (`ELOS Caixa`) — Tecnologias e Arquitetura
+## Aplicativo mobile (`AMPARO Caixa`)
 
-O aplicativo Android ([`app_mobile/ELOS_Caixa.apk`](./app_mobile/ELOS_Caixa.apk)) foi estruturado utilizando uma **arquitetura híbrida modular em camadas**, combinando a agilidade e acessibilidade de interfaces modernas com acesso nativo ao hardware Bluetooth do sistema operacional Android.
+O instalador Android ([`app_mobile/AMPARO_Caixa.apk`](./app_mobile/AMPARO_Caixa.apk)) combina uma interface web leve com acesso nativo à pilha Bluetooth do sistema operacional.
 
-### 🛠️ Stack Tecnológica do Aplicativo
+### Stack tecnológica
 
-| Camada | Tecnologia Utilizada | Papel no Projeto |
+| Camada | Tecnologia | Função no sistema |
 | :--- | :--- | :--- |
-| **Runtime Nativo & Container** | **Capacitor 6** (`@capacitor/core`, `@capacitor/android`) | Encapsula a aplicação em um WebView nativo de alto desempenho no Android (`.apk`), gerenciando ciclo de vida, permissões de sistema (`AndroidManifest.xml`) e ponte JavaScript ↔ Java/Kotlin. |
-| **Comunicação Bluetooth Nativa** | **`@capacitor-community/bluetooth-le`** | Plugin nativo em Kotlin que acessa diretamente as APIs `BluetoothAdapter`, `BluetoothLeScanner` e `BluetoothGatt` do Android (com *fallback* automático para **Web Bluetooth API** em navegadores). |
-| **Protocolo de Rádio** | **BLE GATT — Nordic UART Service (NUS)** | Padrão industrial de comunicação serial sobre Bluetooth Low Energy (`Service: 6e400001-...`), com fragmentação automática de pacotes (*chunking* de 20 bytes) para compatibilidade universal de MTU. |
-| **Arquitetura de Código (Frontend)** | **JavaScript ES6+ Modular ( Padrão IIFE / MVC )** | Código desacoplado em 3 módulos independentes (`bluetooth.js`, `ui.js`, `app.js`), sem peso de frameworks externos, garantindo inicialização instantânea (< 100 ms) e baixo consumo de RAM. |
-| **Interface & Acessibilidade** | **HTML5 Semântico + CSS3 Custom Properties** | Design System próprio com **Modo Claro/Escuro (Dark Mode)** automático, alto contraste, prevenção de zoom indesejado e botões com área mínima de toque de `48px` (diretrizes de acessibilidade para PCD). |
-| **Compilação & CI/CD** | **Gradle 8 + Java JDK 17 + GitHub Actions** | Pipeline automatizado ([`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml)) que sincroniza os módulos e compila o binário `.apk` na nuvem a cada atualização do repositório. |
+| Container nativo | Capacitor 6 (`@capacitor/core`, `@capacitor/android`) | Empacota a interface web em um aplicativo Android (`.apk`), gerencia permissões (`AndroidManifest.xml`) e faz a ponte entre JavaScript e Kotlin. |
+| Plugin Bluetooth | `@capacitor-community/bluetooth-le` | Acessa as APIs `BluetoothAdapter`, `BluetoothLeScanner` e `BluetoothGatt` do Android, com *fallback* para a Web Bluetooth API em navegadores. |
+| Protocolo de rádio | BLE GATT (Nordic UART Service) | Emula comunicação serial sobre BLE (`Service: 6e400001-...`) e divide pacotes maiores em blocos (*chunks*) de 20 bytes para compatibilidade de MTU. |
+| Frontend | JavaScript ES6+ modular (IIFE / MVC) | Separado em três módulos (`bluetooth.js`, `ui.js` e `app.js`) sem frameworks externos, reduzindo o consumo de RAM e o tempo de abertura do app. |
+| Interface e acessibilidade | HTML5 semântico e CSS3 | Tema claro/escuro automático, alto contraste, atributos ARIA e áreas de toque com no mínimo `48px` para facilitar o uso por pessoas com baixa visão ou restrição motora. |
+| Build e CI/CD | Gradle 8, JDK 17 e GitHub Actions | Workflow em [`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml) que sincroniza os arquivos web e gera o `.apk` automaticamente a cada *push*. |
 
----
-
-### 🧩 Estrutura Modular do Aplicativo (`app_mobile/`)
-
-O código-fonte do aplicativo foi organizado de forma limpa e separada por responsabilidades:
+### Organização dos arquivos (`app_mobile/`)
 
 ```text
 app_mobile/
-├── www/                        # Código-fonte Modular da Aplicação
-│   ├── index.html              # Marcação semântica HTML5 e atributos de acessibilidade (ARIA)
+├── www/                        # Interface e lógica do aplicativo
+│   ├── index.html              # Estrutura HTML5 com marcação ARIA
 │   ├── css/
-│   │   └── styles.css          # Design System, variáveis de tema (Light/Dark) e Grid responsivo
+│   │   └── styles.css          # Variáveis de tema (Light/Dark) e layout responsivo
 │   ├── js/
-│   │   ├── bluetooth.js        # Módulo ElosBluetooth: Conexão BLE em 4 estágios, GATT RX/TX e buffers
-│   │   ├── ui.js               # Módulo ElosUI: Manipulação de DOM, barra de estoque, temas e Toasts
-│   │   └── app.js              # Módulo ElosApp: Regras de negócio, cálculo de agendamentos e estado
+│   │   ├── bluetooth.js        # Conexão BLE em 4 etapas, leitura/escrita GATT e buffers
+│   │   ├── ui.js               # Atualização de tela, barra de estoque, temas e notificações
+│   │   └── app.js              # Regras de negócio, envio de hora e cálculo de agendamentos
 │   └── vendor/
-│       ├── capacitor.js        # Bridge nativa do Capacitor Core
-│       └── ble-plugin.js       # Cliente oficial Bluetooth Low Energy
-├── android/                    # Projeto Nativo Android (Gradle, MainActivity.java, AndroidManifest.xml)
-├── capacitor.config.json       # Configuração do pacote Android (com.elos.caixa)
-├── package.json                # Gerenciamento de dependências Node/Capacitor
-├── README_APK.md               # Guia rápido de uso e referência de comandos BLE
-└── ELOS_Caixa.apk              # Instalador Android compilado pronto para uso
+│       ├── capacitor.js        # Bridge nativa do Capacitor
+│       └── ble-plugin.js       # Cliente do plugin BLE
+├── android/                    # Projeto nativo Android (Gradle e Manifest)
+├── capacitor.config.json       # Configuração do pacote (com.amparo.caixa)
+├── package.json                # Dependências Node/Capacitor e scripts de compilação
+├── README_APK.md               # Referência rápida de uso e comandos BLE
+└── AMPARO_Caixa.apk            # Binário Android compilado
 ```
 
-### 🔄 Conexão Inteligente em 4 Estágios (`bluetooth.js`)
-Para garantir que qualquer usuário consiga conectar o celular à caixa sem dificuldades técnicas, o módulo `ElosBluetooth` executa automaticamente 4 etapas ao tocar em **Conectar Caixa**:
-1. **Dispositivos GATT Ativos (`getConnectedDevices`):** Verifica se o Android já mantém um link GATT ativo com a `ELOS_Caixa`.
-2. **Dispositivos Pareados no Sistema (`getBondedDevices`):** Se o usuário já pareou a `ELOS_Caixa` nas configurações do Android, o aplicativo conecta diretamente pelo endereço MAC sem exigir nova busca.
-3. **Auto-Discovery BLE (`requestLEScan`):** Realiza uma varredura rápida de 3,5 segundos procurando pelo nome `ELOS_Caixa` ou pelo UUID do serviço e conecta sozinho ao encontrá-la.
-4. **Lista Manual de Fallback (`requestDevice`):** Caso haja múltiplas caixas próximas, exibe a lista seletora nativa do Android.
+### Fluxo de conexão BLE (`bluetooth.js`)
 
----
+Ao tocar em **Conectar Caixa**, o módulo `AmparoBluetooth` tenta estabelecer a comunicação em quatro etapas consecutivas para evitar que o usuário precise navegar pelas configurações do Android:
 
-### 📡 Protocolo de Comandos Bluetooth (App ↔ ESP32)
+1. Verifica se o sistema já mantém uma sessão GATT aberta com a `AMPARO_Caixa` via `getConnectedDevices`.
+2. Consulta os dispositivos pareados no Android (`getBondedDevices`) e conecta diretamente pelo endereço MAC caso a caixa já tenha sido pareada antes.
+3. Executa uma varredura rápida de 3,5 segundos (`requestLEScan`) filtrando pelo nome `AMPARO_Caixa` ou pelo UUID do serviço NUS e conecta assim que localiza o equipamento.
+4. Abre a janela seletora nativa do Android (`requestDevice`) caso haja mais de uma caixa compatível ao alcance.
 
-A comunicação utiliza comandos em texto terminados por `\n` na característica **RX** (`6e400002-b5a3-f393-e0a9-e50e24dcca9e`) e respostas em **JSON** notificadas pela característica **TX** (`6e400003-b5a3-f393-e0a9-e50e24dcca9e`). Os mesmos comandos também funcionam via **Monitor Serial USB (115200 baud)** para testes de bancada:
+### Protocolo de comandos (App ↔ ESP32)
 
-| Ação | Comando Enviado (`RX`) | Exemplo | Resposta da Caixa (`TX`) |
+O aplicativo envia comandos em texto terminados por `\n` na característica **RX** (`6e400002-b5a3-f393-e0a9-e50e24dcca9e`) e recebe respostas em **JSON** pela característica **TX** (`6e400003-b5a3-f393-e0a9-e50e24dcca9e`). Os mesmos comandos também funcionam via Monitor Serial USB (115200 baud) durante testes de bancada.
+
+| Ação | Comando (`RX`) | Exemplo | Retorno da caixa (`TX`) |
 | :--- | :--- | :--- | :--- |
-| **Sincronizar Estado** | `STATUS` | `STATUS` | JSON completo com estoque e agendamentos |
-| **Dispensar 1 Dose** | `DISPENSAR` | `DISPENSAR` | `{"evento":"DISPENSADO","ok":true}` + JSON de status |
-| **Atualizar Estoque** | `ESTOQUE:<total>:<ocup>` | `ESTOQUE:7:5` | Salva na Flash NVS e retorna JSON de status |
-| **Agendar Dose** | `AGENDAR:<delay>:<rep>:<desc>` | `AGENDAR:28800:28800:A cada 8 horas` | `{"evento":"AGENDADO","ok":true}` + JSON de status |
-| **Remover Horário** | `REMOVER:<id>` | `REMOVER:0` | Desativa o slot `id` e retorna JSON de status |
-| **Limpar Agenda** | `LIMPAR` | `LIMPAR` | Apaga todos os agendamentos e retorna JSON |
+| Sincronizar estado | `STATUS` | `STATUS` | JSON com estoque, relógio atual e agendamentos |
+| Ajustar relógio | `HORA:<timestamp>` | `HORA:1796810400` | Atualiza o relógio interno e retorna o JSON de status |
+| Dispensar dose | `DISPENSAR` | `DISPENSAR` | `{"evento":"DISPENSADO","ok":true}` seguido do status |
+| Definir estoque | `ESTOQUE:<total>:<ocup>` | `ESTOQUE:7:5` | Salva os valores na Flash NVS e retorna o status |
+| Agendar horário | `AGENDAR:<delay>:<rep>:<desc>` | `AGENDAR:28800:28800:A cada 8 horas` | `{"evento":"AGENDADO","ok":true}` seguido do status |
+| Remover slot | `REMOVER:<id>` | `REMOVER:0` | Desativa o agendamento `id` e retorna o status |
+| Limpar agenda | `LIMPAR` | `LIMPAR` | Apaga todos os agendamentos e retorna o status |
 
 ---
 
-## 🔩 Hardware e Pinagem
+## Hardware e pinagem
 
-### Componentes Principais
+### Componentes utilizados
 
-| Componente | Função no Ecossistema | Quantidade |
+| Componente | Papel no sistema | Quantidade |
 | :--- | :--- | :---: |
-| **ESP32 DevKit V1** | Controlador principal da Caixa (BLE + Controle de Motor + NVS) | 1 |
-| **Display OLED 0.96" I2C (SSD1306)** | Exibição local de status Bluetooth, estoque e cronômetro regressivo | 1 |
-| **Motor de Passo 28BYJ-48 + Driver ULN2003** | Tracionamento do carrossel rotativo de medicamentos | 1 |
-| **Seeed Studio XIAO ESP32-C3** *(Em integração)* | Controlador compacto da Pulseira Inteligente | 1 |
-| **Estrutura Mecânica Impressa em 3D** | Carrossel de compartimentos e carenagem da Caixa/Pulseira | 1 |
+| ESP32 DevKit V1 | Controlador principal da caixa (BLE GATT, controle do motor, NVS e relógio) | 1 |
+| Display OLED 0.96" I2C (SSD1306) | Mostra status da conexão Bluetooth, estoque disponível e contagem regressiva | 1 |
+| Motor de passo 28BYJ-48 + driver ULN2003 | Gira o carrossel interno para liberar os comprimidos | 1 |
+| Seeed Studio XIAO ESP32-C3 *(em integração)* | Controlador compacto da pulseira de alerta | 1 |
+| Estrutura impressa em 3D | Carrossel de compartimentos e carcaça da caixa e da pulseira | 1 |
 
-### Mapa de Pinos (Caixa — ESP32 DevKit V1)
+### Mapa de ligações (ESP32 DevKit V1)
 
-| Pino ESP32 | Periférico Conectado | Função |
-| :---: | :---: | :--- |
-| `GPIO 5` | ULN2003 `IN1` | Bobina 1 do Motor de Passo |
-| `GPIO 18` | ULN2003 `IN2` | Bobina 2 do Motor de Passo |
-| `GPIO 19` | ULN2003 `IN3` | Bobina 3 do Motor de Passo |
-| `GPIO 21` | ULN2003 `IN4` | Bobina 4 do Motor de Passo |
-| `GPIO 14` | OLED `SDA` | Barramento de Dados I2C do Visor |
-| `GPIO 27` | OLED `SCL` | Clock I2C do Visor (Endereço `0x3C`) |
-
----
-
-## 💻 Firmware do ESP32 (PlatformIO)
-
-O firmware em C++ ([`src/Caixa/main.cpp`](./src/Caixa/main.cpp)) utiliza multi-ambientes no [`platformio.ini`](./platformio.ini) (`[env:caixa]` e `[env:pulseira]`):
-
-### Bibliotecas Utilizadas
-* `BLEDevice.h` / `BLEServer.h` / `BLE2902.h` *(Nativas do core Arduino-ESP32 para servidor BLE UART)*
-* `Preferences.h` *(Nativa para armazenamento não-volátil NVS na memória Flash)*
-* `esp_now.h` *(Nativa para comunicação direta com a Pulseira)*
-* `arduino-libraries/Stepper@^1.1.3` *(Controle do motor de passo 28BYJ-48)*
-* `adafruit/Adafruit GFX Library@^1.11.9` & `adafruit/Adafruit SSD1306@^2.5.9` *(Interface gráfica no visor OLED)*
-
-### Chaves de Configuração Rápida (`src/Caixa/main.cpp`)
-No topo do arquivo [`src/Caixa/main.cpp`](./src/Caixa/main.cpp), duas constantes permitem adaptar o comportamento do firmware sem alterar a lógica do programa:
-* `#define USAR_BLUETOOTH_CLASSICO 0`: Mantém `0` para **BLE (Bluetooth Low Energy)** ou `1` para **Bluetooth Clássico SPP (`BluetoothSerial.h`)**.
-* `#define ATIVAR_PULSEIRA 0`: Mantém `0` enquanto a pulseira está em modelagem 3D; basta alterar para `1` para ativar os disparos `ESP-NOW` na função `notificarPulseira()`.
+| Pino ESP32 | Pino do periférico | Função |
+| :---: | :--- | :--- |
+| `GPIO 5` | ULN2003 `IN1` | Bobina 1 do motor de passo |
+| `GPIO 18` | ULN2003 `IN2` | Bobina 2 do motor de passo |
+| `GPIO 19` | ULN2003 `IN3` | Bobina 3 do motor de passo |
+| `GPIO 21` | ULN2003 `IN4` | Bobina 4 do motor de passo |
+| `GPIO 14` | OLED `SDA` | Dados I2C do visor |
+| `GPIO 27` | OLED `SCL` | Clock I2C do visor (endereço `0x3C`) |
 
 ---
 
-## 🛠️ Como Compilar e Executar
+## Firmware do ESP32 (PlatformIO)
 
-### 1. Gravar o Firmware na Caixa (ESP32)
-Com o VS Code e a extensão **PlatformIO** instalados:
+O código embarcado em C++ ([`src/Caixa/main.cpp`](./src/Caixa/main.cpp)) está configurado no [`platformio.ini`](./platformio.ini) com dois ambientes separados: `[env:caixa]` e `[env:pulseira]`.
+
+As bibliotecas nativas do core Arduino-ESP32 utilizadas são `BLEDevice.h`, `BLEServer.h` e `BLE2902.h` para o servidor BLE UART, `Preferences.h` para gravação na memória NVS e `esp_now.h` para comunicação ponto a ponto com a pulseira. Como dependências externas gerenciadas pelo PlatformIO, o projeto utiliza `arduino-libraries/Stepper@^1.1.3`, `adafruit/Adafruit GFX Library@^1.11.9` e `adafruit/Adafruit SSD1306@^2.5.9`.
+
+No topo de [`src/Caixa/main.cpp`](./src/Caixa/main.cpp), duas macros permitem alternar modos de operação durante o desenvolvimento:
+
+* `#define USAR_BLUETOOTH_CLASSICO 0` mantém `0` para BLE ou `1` para Bluetooth Clássico SPP (`BluetoothSerial.h`).
+* `#define ATIVAR_PULSEIRA 0` mantém `0` durante testes isolados da caixa; ao mudar para `1`, habilita os envios via ESP-NOW na função `notificarPulseira()`.
+
+---
+
+## Como clonar, compilar e executar
+
+### 1. Clonar o repositório
 ```bash
-# Compilar o ambiente da Caixa
+git clone [https://github.com/RenanGoncalves-dev/ProjetoREMEDIOS-feira2026.git](https://github.com/RenanGoncalves-dev/ProjetoREMEDIOS-feira2026.git)
+cd ProjetoREMEDIOS-feira2026
+```
+
+### 2. Gravar o firmware na caixa (ESP32)
+Com o VS Code e a extensão **PlatformIO** instalados:
+
+```bash
+# Compilar o firmware da caixa
 pio run -e caixa
 
-# Enviar para a placa ESP32 via USB
+# Gravar na placa ESP32 via USB
 pio run -e caixa --target upload
 
-# Abrir Monitor Serial (115200 baud)
+# Abrir o Monitor Serial (115200 baud)
 pio device monitor
 ```
 
-### 2. Como Compilar Novas Versões do Aplicativo (`.apk`) pelo Terminal
+### 3. Gerar novas versões do aplicativo (`.apk`)
 
-Sempre que você editar os arquivos do aplicativo dentro de `app_mobile/www/` (`index.html`, `css/styles.css`, `js/ui.js`, `js/bluetooth.js` ou `js/app.js`), escolha uma das opções abaixo no **Terminal do VS Code (PowerShell)** para gerar o novo arquivo **[`app_mobile/ELOS_Caixa.apk`](./app_mobile/ELOS_Caixa.apk)**:
+Após alterar arquivos dentro de `app_mobile/www/` (`index.html`, `css/styles.css`, `js/ui.js`, `js/bluetooth.js` ou `js/app.js`), escolha uma das opções abaixo no terminal PowerShell.
 
-#### ⚡ Opção A: Comando Único Automatizado (Recomendado)
-Na raiz do projeto, execute o script [compilar_apk.ps1](./compilar_apk.ps1):
+#### Opção A: Script automatizado (recomendado)
+Na raiz do projeto, rode o script [`compilar_apk.ps1`](./compilar_apk.ps1):
 
 ```powershell
 .\compilar_apk.ps1
 ```
-*(Esse script sincroniza o Capacitor, envia as alterações, aguarda a compilação do `.apk` e já baixa o novo `app_mobile/ELOS_Caixa.apk` pronto para a sua pasta!)*
+O script sincroniza os arquivos com o Capacitor, envia o commit para o GitHub, aguarda o término do build na nuvem e baixa o novo `app_mobile/AMPARO_Caixa.apk`.
 
----
-
-#### ☁️ Opção B: Passo a Passo Manual pelo Terminal (Via GitHub Actions — Sem instalar Android Studio)
-Se preferir rodar os comandos um por um no terminal do VS Code:
-
+#### Opção B: Fluxo manual via GitHub Actions (sem Android Studio)
 ```powershell
-# 1. Sincroniza os arquivos HTML/CSS/JS com o projeto nativo Android
+# 1. Sincroniza os arquivos web com o projeto nativo Android
 cd app_mobile
 npx cap sync android
 cd ..
 
-# 2. Envia para o GitHub (dispara o compilador automático de APK na nuvem)
+# 2. Envia as alterações para disparar a compilação na nuvem
 git pull --rebase origin main
 git add .
-git commit -m "Atualiza versao do aplicativo ELOS"
+git commit -m "Atualiza versao do aplicativo AMPARO"
 git push origin main
 
-# 3. Aguarde ~75 segundos pela compilação na nuvem e puxe o novo .APK pronto:
+# 3. Aguarde cerca de 75 segundos pelo build e baixe o APK atualizado
 git pull origin main
 ```
-Após o `git pull origin main`, o arquivo **`app_mobile\ELOS_Caixa.apk`** estará atualizado com a versão mais nova!
 
----
-
-#### 💻 Opção C: Compilação 100% Local no PC (Usando Gradle CLI + JDK 17 + Android SDK)
-Caso você tenha o **Java JDK 17** e o **Android SDK** instalados na máquina, pode compilar o `.apk` localmente sem internet rodando:
+#### Opção C: Compilação local (JDK 17 + Android SDK)
+Caso o ambiente local já possua Java JDK 17 e Android SDK configurados:
 
 ```powershell
-# 1. Entra na pasta do app e sincroniza os assets web com o projeto Android
 cd app_mobile
 npx cap sync android
-
-# 2. Compila o binário .APK usando o Gradle Wrapper do Android
 cd android
 .\gradlew.bat assembleDebug
-
-# 3. Copia o .APK gerado para a pasta principal do app_mobile com o nome final
-Copy-Item -Force "app\build\outputs\apk\debug\app-debug.apk" "..\ELOS_Caixa.apk"
+Copy-Item -Force "app\build\outputs\apk\debug\app-debug.apk" "..\AMPARO_Caixa.apk"
 cd ..\..
 ```
-*(Ou simplesmente `cd app_mobile` e `npm run build:local`).*
+Também é possível rodar `npm run build:local` diretamente dentro da pasta `app_mobile/`.
 
 ---
 
-## 📁 Estrutura Geral do Projeto
+## Estrutura do repositório
 
 ```text
-Projeto_ELOS/
+ProjetoREMEDIOS-feira2026/
 ├── .github/
 │   └── workflows/
-│       └── build-apk.yml          # Pipeline CI/CD que compila o APK Android automaticamente
-├── app_mobile/                    # Aplicativo Mobile Android (Capacitor + BLE)
-│   ├── www/                       # Módulos Frontend (HTML5, CSS3, JS ES6+)
-│   ├── android/                   # Projeto Nativo Android (Gradle)
-│   ├── README_APK.md              # Documentação do protocolo Bluetooth
-│   └── ELOS_Caixa.apk             # Instalador Android compilado
+│       └── build-apk.yml          # Pipeline CI/CD para gerar o APK no GitHub Actions
+├── app_mobile/                    # Aplicativo Android (Capacitor + BLE)
+│   ├── www/                       # Código-fonte web (HTML5, CSS3, JS ES6+)
+│   ├── android/                   # Projeto nativo Android (Gradle)
+│   ├── README_APK.md              # Documentação de uso e protocolo BLE
+│   └── AMPARO_Caixa.apk           # Instalador Android compilado
 ├── backups/
-│   └── Caixa_main_wifi_backup.cpp # Backup histórico da primeira versão com WebServer Wi-Fi
+│   └── Caixa_main_wifi_backup.cpp # Primeira versão do firmware (baseada em WebServer Wi-Fi)
 ├── src/
 │   ├── Caixa/
-│   │   └── main.cpp               # Firmware principal da Caixa Inteligente (BLE + OLED + NVS)
+│   │   └── main.cpp               # Firmware da caixa (BLE + OLED + NVS + motor)
 │   └── Pulseira/
-│       └── main.cpp               # Firmware base da Pulseira (XIAO ESP32-C3 + ESP-NOW)
-├── compilar_apk.ps1               # Script de 1 comando para compilar e atualizar o ELOS_Caixa.apk
+│       └── main.cpp               # Firmware da pulseira (XIAO ESP32-C3 + ESP-NOW)
+├── compilar_apk.ps1               # Script de automação para build e download do APK
 ├── platformio.ini                 # Configuração dos ambientes [env:caixa] e [env:pulseira]
-└── README.md                      # Documentação principal do ecossistema E.L.O.S.
+└── README.md                      # Documentação principal do projeto
 ```
 
 ---
 
-## 🏫 Contexto Institucional e Autoria
+## Limitações conhecidas e trabalhos futuros
 
-* **Projeto:** E.L.O.S. — Dispenser Automatizado de Medicamentos  
-* **Instituição:** Instituto Federal do Espírito Santo — **IFES**  
-* **Núcleo de Suporte:** **NAPNE** (Núcleo de Atendimento às Pessoas com Necessidades Específicas)  
-* **Autor:** **Renan Bernardo Gonçalves** — *Desenvolvimento de hardware, firmware embarcado, aplicativo móvel e integração mecânica/eletrônica.*
-* **Orientador:** Carlos Alexandre Siqueira da Silva — **IFES**  
+Durante o desenvolvimento deste protótipo, quatro pontos foram mapeados para evolução após a entrega do TCC:
+
+* Como o relógio do ESP32 depende da sincronização feita pelo celular via BLE, uma queda de energia seguida de religamento sem reconexão imediata com o app faz a placa perder a hora exata. A solução prevista é adicionar um módulo RTC DS3231 com bateria moeda no mesmo barramento I2C do visor OLED.
+* O motor 28BYJ-48 opera em malha aberta e não verifica se o comprimido realmente caiu. Em versões futuras, pretende-se incluir um sensor de efeito Hall para calibração inicial do carrossel (*homing*) e um sensor infravermelho no duto de saída para confirmar a dispensação.
+* O serviço GATT atual não exige pareamento com senha para facilitar os testes de bancada. Para uso doméstico seguro, será necessário habilitar *BLE Bonding* com chave PIN.
+* Manter o rádio Wi-Fi/ESP-NOW ligado continuamente no XIAO ESP32-C3 reduz a autonomia de baterias pequenas na pulseira. O próximo passo é migrar o firmware da pulseira para ciclos de *Deep Sleep* sincronizados ou notificações BLE de baixo consumo.
+
+---
+
+## Contexto institucional e autoria
+
+* **Projeto:** A.M.P.A.R.O. (Assistente Modular para Administração Regular e Offline)
+* **Repositório:** [github.com/RenanGoncalves-dev/ProjetoREMEDIOS-feira2026](https://github.com/RenanGoncalves-dev/ProjetoREMEDIOS-feira2026)
+* **Instituição:** Instituto Federal do Espírito Santo (IFES), Campus de Alegre
+* **Núcleo de apoio:** NAPNE (Núcleo de Atendimento às Pessoas com Necessidades Específicas)
+* **Autor:** Renan Bernardo Gonçalves (hardware, firmware embarcado, aplicativo mobile e integração mecânica/eletrônica)
+* **Orientador:** Prof. Carlos Alexandre Siqueira da Silva (IFES)
